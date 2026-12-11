@@ -18,12 +18,30 @@
 //!   order-in leaves the window on the fullscreen space;
 //! - with nothing fullscreen, the borrow changes nothing about where the window lands.
 
+use std::collections::HashSet;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{Runtime, WebviewWindowBuilder};
 
 /// How long a newly shown window keeps the borrowed `FullScreenNone`. The window can't enter
 /// fullscreen until then.
 pub const RESTORE_AFTER: Duration = Duration::from_millis(200);
+
+/// Labels of windows an app builds hidden on purpose, which [`show`] leaves hidden.
+fn kept_hidden() -> &'static Mutex<HashSet<String>> {
+    static KEPT: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    KEPT.get_or_init(Default::default)
+}
+
+/// Leaves the window `label` hidden when it is built: call it before building a window that is
+/// hidden on purpose (an off-screen print view), which [`show`] would otherwise put on screen,
+/// since a hidden build otherwise means "built through [`ShellWindow::shell_window`]".
+pub fn keep_hidden(label: impl Into<String>) {
+    kept_hidden()
+        .lock()
+        .expect("kept-hidden set")
+        .insert(label.into());
+}
 
 /// What every window builder in shell-core and its apps takes: the [`crate::focus`] policy, and a
 /// hidden build that [`show`] then puts on a desktop.
@@ -44,9 +62,16 @@ impl<'a, R: Runtime, M: tauri::Manager<R>> ShellWindow for WebviewWindowBuilder<
 
 /// Shows a window built through [`ShellWindow::shell_window`]. Called from the geometry plugin's
 /// `on_window_ready`, which Tauri runs on the main thread. A window that is already visible was
-/// not built that way and is left alone.
+/// not built that way and is left alone, and so is one the app marked with [`keep_hidden`].
 pub(crate) fn show<R: Runtime>(window: &tauri::Window<R>) {
     if window.is_visible().unwrap_or(true) {
+        return;
+    }
+    if kept_hidden()
+        .lock()
+        .expect("kept-hidden set")
+        .remove(window.label())
+    {
         return;
     }
     #[cfg(target_os = "macos")]
