@@ -42,6 +42,21 @@ pub fn raise(app: &AppHandle, label: &str) {
     }
 }
 
+/// Whether the banner path traces its routine steps (posted, accepted by the OS, presented)
+/// through [`crate::set_trace`]'s sink: off by default, so an app can always set a sink for
+/// shell-core's failures without logging every banner.
+static STEPS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Trace each step of the banner path: a diagnostic for a banner that never shows.
+pub fn trace_steps(on: bool) {
+    STEPS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[cfg(target_os = "macos")]
+fn steps_on() -> bool {
+    STEPS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 #[cfg(target_os = "macos")]
 mod imp {
     use super::{Banner, Click, OnClick};
@@ -75,10 +90,10 @@ mod imp {
     const TAB_KEY: &str = "tab";
     const CONTEXT_KEY: &str = "context";
 
-    /// A routine step of the banner path, traced only when the app set a sink
-    /// ([`crate::set_trace`]): a diagnostic for a banner that never shows.
+    /// A routine step of the banner path, traced only once [`super::trace_steps`] turned the
+    /// steps on.
     fn trace(msg: &str) {
-        if crate::tracing() {
+        if super::steps_on() {
             crate::trace(msg);
         }
     }
@@ -201,7 +216,7 @@ mod imp {
             UNNotificationRequest::requestWithIdentifier_content_trigger(&ident, &content, None);
         // Traced, the completion records whether usernoted accepted the request: the boundary
         // past which a missing banner is the OS's, not the app's.
-        if crate::tracing() {
+        if super::steps_on() {
             let cb = RcBlock::new(|err: *mut NSError| {
                 trace(&format!(
                     "fire: addNotificationRequest accepted by usernoted (err_null={})",

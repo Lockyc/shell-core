@@ -42,7 +42,7 @@ An app that needs only banners and window geometry takes those two features alon
 - **Web views** — the content-webview builder (`web::content`) with link routing, login stores, downloads, the page-load bar and mouse back/forward, plus `compositing` to place content beside the sidebar.
 - **Platform glue** — `watch` (the config hot-reload watcher), `banner` (native notifications that hand back the window and tab), `edit_keys` (undo and select-all reach the page first), `focus` (`SHELL_CORE_UNFOCUSED=1` launches an app that never takes focus; an app using `banner` or `geometry` without `register_plugins` calls `focus::unfocused()` first thing in `main`) and `spaces` (every window builder takes `.shell_window()`).
 
-Every module and its contract: the crate's rustdoc (`cargo doc --open --features runtime`). Kept in each app, not here: sending events to its web views, warden's own config watcher and native compositing, each app's own menu items, and curator's check that only its sidebar can call certain commands.
+Every module and its contract: the crate's rustdoc (`cargo doc --open --features runtime`). Kept in each app, not here: sending events to its web views, warden's native compositing, each app's own menu items, and curator's check that only its sidebar can call certain commands.
 
 ## Status
 

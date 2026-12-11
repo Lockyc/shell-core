@@ -122,8 +122,8 @@ pub(crate) fn spawn_reaped(cmd: &mut std::process::Command) {
 
 /// The crate's trace sink: one line per failure a user would otherwise never hear of (a config
 /// watcher that didn't start, a geometry store that didn't save, a spawn that failed), and the
-/// steps of the banner path. Set once by the app, early; unset, failures go to stderr and the
-/// banner steps are not traced.
+/// steps of the banner path once `banner::trace_steps` turns them on. Set once by the app, early,
+/// to its persisted log: an installed app's stderr goes nowhere, and unset is where failures go.
 static TRACE: std::sync::OnceLock<Box<TraceSink>> = std::sync::OnceLock::new();
 
 /// Where [`set_trace`] sends each line.
@@ -141,12 +141,6 @@ pub fn trace(msg: &str) {
         Some(f) => f(msg),
         None => eprintln!("shell-core: {msg}"),
     }
-}
-
-/// Whether the app set a trace sink: the banner path traces its routine steps only then.
-#[allow(dead_code)]
-pub(crate) fn tracing() -> bool {
-    TRACE.get().is_some()
 }
 
 /// Run `f` on the main thread once the scheme request the caller is serving has returned: the
