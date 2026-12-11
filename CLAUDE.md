@@ -43,15 +43,7 @@ Two rules span every module below:
 - **`tabs::pick_live_neighbour`** (default surface) — the tab-unload policy, the tabbed apps.
 - **`register_plugins()`** (`runtime`) — the plugins and custom protocols every app installs
   identically (its docblock lists them), every app but clacks.
-  - **Deferred: drop `register_plugins`' `skip_labels` parameter.** No consumer uses it (every app
-    passes `&[]`), so it and its plumbing are dead: `geometry::plugin`'s `skip_labels`,
-    `GeometryState.skip`, the `state.skip.contains` clause in `geometry::is_excluded`, and the
-    skip-list half of its test. Removing it changes `register_plugins`' signature, which forces a
-    re-pin of every app. **Unlock:** the next shell-core bump that is already
-    API-breaking for every app. Ride along with it; never cut a bump for this alone. **Next
-    action:** delete the parameter and the plumbing above, drop the argument at each app's call
-    site in that same lockstep re-pin, and remove the `skip_labels` mentions here and in the
-    README.
+  Its `skip_labels` parameter is dead and waits on the next API-breaking bump: `docs/FOLLOWUPS.md`.
 - **`focus`** (`banner` or `geometry`) — `SHELL_CORE_UNFOCUSED=1` launches an app that never
   activates. Every bring-forward goes through `focus::bring_forward`, never a bare `set_focus`, in
   shell-core and in each app. An app without `runtime` calls `focus::unfocused()` first thing in

@@ -58,3 +58,7 @@ summary = "tabs::pick_live_neighbour — the one policy every tabbed app uses fo
 [github]
 description = "The shared Tauri app-shell + release tooling for a family of macOS Tauri apps"
 topics = ["bash", "macos", "release", "rust", "shared-core", "tauri", "tooling"]
+
+[[provides]]
+name = "spaces"
+summary = "spaces::ShellWindow::shell_window() — every window builder takes it: the window is built hidden with the focus policy, and the geometry plugin shows it on a desktop rather than over the app's fullscreen space."

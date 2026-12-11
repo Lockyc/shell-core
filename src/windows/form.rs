@@ -11,7 +11,7 @@
 
 use serde::Deserialize;
 
-/// The form window's label. Excluded from geometry persistence (`geometry::is_excluded`) and
+/// The form window's label. Excluded from geometry persistence (`geometry::structurally_excluded`) and
 /// reserved against window labels (`windows::plan::reserved_labels`).
 pub const FORM_LABEL: &str = "shell-window-form";
 
