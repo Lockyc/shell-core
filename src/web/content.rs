@@ -149,10 +149,10 @@ const SCROLL_CLAMP_JS: &str = include_str!("inject/scroll-clamp.js");
 /// The placeholder every shim that emits a sentinel navigation carries for the per-webview key.
 const KEY_PLACEHOLDER: &str = "__SHELL_KEY__";
 
-/// A per-webview anti-forgery key, baked into that webview's injected shims as a function-local
-/// literal (never exposed on `window`, so page scripts can't read it) and required on every
-/// sentinel navigation. Drawn straight from the OS CSPRNG (`getrandom`) — 128 bits a page can't
-/// guess to forge a banner/badge/browser-escape by navigating to a sentinel host directly. (Using
+/// A per-webview key, baked into that webview's injected shims as a function-local literal and
+/// required on every sentinel navigation. Drawn straight from the OS CSPRNG (`getrandom`): 128
+/// bits a page can't guess, so a page navigating to a sentinel host blind is refused. A hostile
+/// page can still read the key (docs/FOLLOWUPS.md, "A page can read the sentinel key"). (Using
 /// the CSPRNG directly, rather than hashing under `RandomState`, keeps the unforgeability property
 /// from resting on any assumption about SipHash-as-PRF.)
 fn random_nonce() -> String {
@@ -319,8 +319,8 @@ pub fn create_content_webview(
     hooks: ContentHooks,
 ) -> tauri::Result<tauri::Webview> {
     crate::downloads::popup::close(window);
-    // Per-webview secret keying the sentinel handlers; substituted into the shims that emit
-    // sentinel navigations so only our own injected code can trigger them.
+    // Per-webview key for the sentinel handlers, substituted into the shims that emit sentinel
+    // navigations; it refuses blind navigations, not a hostile page (see random_nonce).
     let nonce = random_nonce();
     let init = compose_init(&nonce, spec.extra_init);
 

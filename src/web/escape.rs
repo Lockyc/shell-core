@@ -165,9 +165,9 @@ pub fn is_sentinel_host(url: &url::Url) -> bool {
     url.host_str().is_some_and(|h| h.ends_with(".invalid"))
 }
 
-/// Whether a sentinel `url` carries this webview's secret `expected` key (the `k` param). Our
-/// injected shims bake the key in as a function-local literal — never on `window` — so a page
-/// can't read it and therefore can't forge a sentinel navigation by hitting the host directly.
+/// Whether a sentinel `url` carries this webview's secret `expected` key (the `k` param). The key
+/// screens out a page that navigates to a sentinel host blind. It does not stop a hostile page,
+/// which can read the key (docs/FOLLOWUPS.md, "A page can read the sentinel key").
 pub fn sentinel_key_ok(url: &url::Url, expected: &str) -> bool {
     !expected.is_empty() && url.query_pairs().any(|(k, v)| k == "k" && v == expected)
 }
