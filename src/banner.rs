@@ -34,9 +34,6 @@ pub struct Click {
 /// What the app does when a banner is clicked.
 pub type OnClick = dyn Fn(&AppHandle, &Click) + Send + Sync;
 
-/// Where [`set_trace`] sends each step.
-pub type Trace = dyn Fn(&str) + Send + Sync;
-
 /// Bring window `label` forward ([`crate::focus::bring_forward`]). A window closed since does
 /// nothing.
 pub fn raise(app: &AppHandle, label: &str) {
@@ -47,7 +44,7 @@ pub fn raise(app: &AppHandle, label: &str) {
 
 #[cfg(target_os = "macos")]
 mod imp {
-    use super::{Banner, Click, OnClick, Trace};
+    use super::{Banner, Click, OnClick};
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::OnceLock;
 
@@ -71,9 +68,6 @@ mod imp {
     /// The click delegate runs with no context of its own; it reaches the app through this.
     static CLICK: OnceLock<(AppHandle, Box<OnClick>)> = OnceLock::new();
 
-    /// The app's trace sink ([`super::set_trace`]).
-    static TRACE: OnceLock<Box<Trace>> = OnceLock::new();
-
     /// Request identifiers must differ, or a new banner replaces the pending one.
     static SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -81,14 +75,12 @@ mod imp {
     const TAB_KEY: &str = "tab";
     const CONTEXT_KEY: &str = "context";
 
-    pub fn trace(msg: &str) {
-        if let Some(f) = TRACE.get() {
-            f(msg);
+    /// A routine step of the banner path, traced only when the app set a sink
+    /// ([`crate::set_trace`]): a diagnostic for a banner that never shows.
+    fn trace(msg: &str) {
+        if crate::tracing() {
+            crate::trace(msg);
         }
-    }
-
-    pub fn set_trace(f: Box<Trace>) {
-        let _ = TRACE.set(f);
     }
 
     define_class!(
@@ -209,7 +201,7 @@ mod imp {
             UNNotificationRequest::requestWithIdentifier_content_trigger(&ident, &content, None);
         // Traced, the completion records whether usernoted accepted the request: the boundary
         // past which a missing banner is the OS's, not the app's.
-        if TRACE.get().is_some() {
+        if crate::tracing() {
             let cb = RcBlock::new(|err: *mut NSError| {
                 trace(&format!(
                     "fire: addNotificationRequest accepted by usernoted (err_null={})",
@@ -238,22 +230,4 @@ pub fn fire(banner: &Banner) {
     imp::fire(banner);
     #[cfg(not(target_os = "macos"))]
     let _ = banner;
-}
-
-/// Send a line per step of the banner path (posted, accepted by the OS, presented) to `f`: a
-/// diagnostic for a banner that never shows. Set once, before [`init`]; unset, nothing is traced.
-pub fn set_trace(f: impl Fn(&str) + Send + Sync + 'static) {
-    #[cfg(target_os = "macos")]
-    imp::set_trace(Box::new(f));
-    #[cfg(not(target_os = "macos"))]
-    let _ = f;
-}
-
-/// Trace `msg` through the [`set_trace`] sink, so an app's own steps on the banner path land in
-/// the same log.
-pub fn trace(msg: &str) {
-    #[cfg(target_os = "macos")]
-    imp::trace(msg);
-    #[cfg(not(target_os = "macos"))]
-    let _ = msg;
 }

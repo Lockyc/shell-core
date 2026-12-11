@@ -73,6 +73,9 @@ pub(crate) fn relax(webview_ptr: *mut c_void) {
             }
         }
         if !found {
+            crate::trace(
+                "ipc_global: wry's window.ipc script not found (a wry upgrade changed it?), so a page that redefines window.ipc breaks",
+            );
             return;
         }
         let _: () = msg_send![&*controller, removeAllUserScripts];

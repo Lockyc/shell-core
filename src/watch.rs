@@ -40,8 +40,7 @@ pub fn watch_config(
     // events land in the target's directory under the target's name: watch both the link's and
     // the target's (dir, name). The link's pair catches the link itself being replaced, which
     // reloads through the new link; the target pair is fixed here, so edits to a re-pointed link's
-    // new target don't hot-reload until the next launch (unlock: re-canonicalize on a link event
-    // and watch the new target's dir).
+    // new target don't hot-reload until the next launch (docs/FOLLOWUPS.md).
     let mut watched = vec![(dir, path.file_name().map(|n| n.to_owned()))];
     if path.is_symlink() {
         if let Ok(target) = std::fs::canonicalize(&path) {
@@ -60,12 +59,22 @@ pub fn watch_config(
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<()>();
     std::thread::spawn(move || {
         let (tx, rx) = std::sync::mpsc::channel();
-        let Ok(mut watcher) = notify::recommended_watcher(tx) else {
-            return;
+        let mut watcher = match notify::recommended_watcher(tx) {
+            Ok(w) => w,
+            Err(e) => {
+                crate::trace(&format!(
+                    "config watcher didn't start, so edits won't hot-reload: {e}"
+                ));
+                return;
+            }
         };
         let dirs: std::collections::BTreeSet<_> = watched.iter().map(|(d, _)| d).collect();
         for dir in dirs {
-            if watcher.watch(dir, RecursiveMode::NonRecursive).is_err() {
+            if let Err(e) = watcher.watch(dir, RecursiveMode::NonRecursive) {
+                crate::trace(&format!(
+                    "config watcher couldn't watch {}, so edits won't hot-reload: {e}",
+                    dir.display()
+                ));
                 return;
             }
         }

@@ -607,16 +607,23 @@ fn flush<R: Runtime>(app: &AppHandle<R>) {
         encode(&recorder.cache)
     };
 
-    let Ok(dir) = app.path().app_config_dir() else {
-        return;
+    let lost = |what: &str, e: &dyn std::fmt::Display| {
+        crate::trace(&format!(
+            "window geometry not saved ({what}): sizes and positions reset next launch: {e}"
+        ));
     };
-    if std::fs::create_dir_all(&dir).is_err() {
-        return;
+    let dir = match app.path().app_config_dir() {
+        Ok(dir) => dir,
+        Err(e) => return lost("no config dir", &e),
+    };
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        return lost(&dir.display().to_string(), &e);
     }
     // Atomic: a kill mid-write leaves the previous store, not a partial one decode() discards whole.
     let tmp = dir.join(format!("{}.tmp", state.filename));
-    if std::fs::write(&tmp, payload).is_ok() {
-        let _ = std::fs::rename(&tmp, dir.join(&state.filename));
+    let to = dir.join(&state.filename);
+    if let Err(e) = std::fs::write(&tmp, payload).and_then(|()| std::fs::rename(&tmp, &to)) {
+        lost(&to.display().to_string(), &e);
     }
 }
 
@@ -939,16 +946,17 @@ mod tests {
         assert!(cache.contains_key("aside") && aliases.is_empty());
     }
 
-    /// The one behavioural rule `is_excluded` enforces — home and caller-skip windows never
-    /// persist bounds, every other window does — is exactly the kind of thing a future refactor
-    /// could silently invert with no error, just wrong windows restored next launch.
+    /// The one behavioural rule `structurally_excluded` and `skip_list` enforce (home and
+    /// caller-skip windows never persist bounds, every other window does) is exactly the kind of
+    /// thing a future refactor could silently invert with no error, just wrong windows restored
+    /// next launch.
     ///
     /// The detached case is asserted in the *negative* on purpose: a popped-out tab window
     /// persists its size and position like any other window, keyed by its deterministic
     /// `shell-detach:<token>` label. Re-adding it to the exclusion is the regression this
     /// assertion exists to fail on.
     #[test]
-    fn is_excluded_covers_home_and_the_skip_list_but_not_an_ordinary_or_detached_window() {
+    fn exclusion_covers_home_and_the_skip_list_but_not_an_ordinary_or_detached_window() {
         let persist = skip_list(&["sidebar"]);
         let aliases = HashMap::new();
         let skipped = |label: &str| resolve(&persist, &aliases, label) == Persist::Skip;
