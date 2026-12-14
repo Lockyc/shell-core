@@ -1,6 +1,6 @@
 [package]
 name = "shell-core"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2021"
 license = "MIT"
 description = "Shared Tauri app-shell and release tooling for a family of macOS apps."
@@ -13,10 +13,11 @@ publish = false
 # `runtime` feature so it only pulls tauri when used as a normal `[dependencies]` entry. With
 # resolver = "2", a consumer's `[build-dependencies]` (default-features = false) and `[dependencies]`
 # (features = ["runtime"]) resolve features independently, so the build-dep never drags in tauri.
-# `banner` and `geometry` are the two runtime modules an app can take alone, without the rest of
-# the shell (updater, watcher, web layer); `runtime` includes both.
+# `banner`, `geometry` and `edit-keys` are the runtime modules an app can take alone, without the
+# rest of the shell (updater, watcher, web layer); `runtime` includes them.
 [features]
 default = []
+edit-keys = ["dep:objc2", "dep:objc2-app-kit", "dep:block2"]
 banner = [
     "dep:tauri",
     "dep:objc2",
@@ -28,6 +29,7 @@ geometry = ["dep:tauri", "dep:serde", "dep:serde_json", "dep:objc2", "dep:objc2-
 runtime = [
     "banner",
     "geometry",
+    "edit-keys",
     "dep:tauri",
     "dep:tauri-plugin-updater",
     "dep:tauri-plugin-process",
@@ -134,7 +136,7 @@ required-features = ["runtime"]
 [[test]]
 name = "edit_keys"
 harness = false
-required-features = ["runtime"]
+required-features = ["edit-keys"]
 
 [[test]]
 name = "pages"

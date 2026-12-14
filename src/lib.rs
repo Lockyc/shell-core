@@ -102,7 +102,7 @@ pub mod web;
 #[cfg(feature = "runtime")]
 pub mod mouse_nav;
 
-#[cfg(feature = "runtime")]
+#[cfg(feature = "edit-keys")]
 pub mod edit_keys;
 
 /// Spawn `cmd` without blocking the caller, and wait on it from a throwaway thread — the crate's
